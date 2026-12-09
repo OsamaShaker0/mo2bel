@@ -5,8 +5,10 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from "typeorm";
-import { UserRole, UserStatus } from "../../common/enums";
 import { Exclude } from "class-transformer";
+import { UserRole } from "../../common/enums/user-role.enum";
+import { UserStatus } from "../../common/enums/user-status.enum";
+import { Gender } from "../../common/enums/gender.enum";
 
 @Entity("users")
 export class User {
@@ -42,6 +44,8 @@ export class User {
     default: UserStatus.Pending,
   })
   status: UserStatus;
+  @Column({type:'enum'  , enum :Gender })
+  gender:Gender
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;
   @UpdateDateColumn({ name: "updated_at", type: "timestamptz" })

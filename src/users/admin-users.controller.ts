@@ -9,17 +9,15 @@ import {
   ParseUUIDPipe,
   Put,
   Query,
-  UseGuards,
 } from "@nestjs/common";
 import { Roles } from "../common/decorators/roles.decorator";
-import { UserRole } from "../common/enums";
-import { AuthGuard } from "../common/guards/auth.guard";
-import { RolesGuard } from "../common/guards/roles.guard";
+
 import { UsersService } from "./users.service";
 import { UpdateStatusDto } from "./dtos/update-user-status.dto";
+import { UserRole } from "../common/enums/user-role.enum";
 
 @Controller("admin/users")
-@UseGuards(AuthGuard, RolesGuard)
+
 @Roles(UserRole.Admin)
 export class AdminUsersController {
   constructor(private readonly users: UsersService) {}

@@ -5,9 +5,10 @@ import {
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { UserRole, UserStatus } from "../common/enums";
 import { User } from "./entities/user.entity";
 import { CreateUserDto } from "./dtos/create-user.dto";
+import { UserRole } from "../common/enums/user-role.enum";
+import { UserStatus } from "../common/enums/user-status.enum";
 
 @Injectable()
 export class UsersService {
@@ -53,5 +54,8 @@ export class UsersService {
   }
   async delete(id: string) {
     return await this.repo.delete(id);
+  }
+  async saveUser(user: User) {
+    return await this.repo.save(user);
   }
 }

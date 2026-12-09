@@ -1,11 +1,14 @@
 import {
   IsEmail,
+  IsEnum,
   IsNotEmpty,
   IsOptional,
   IsString,
   Length,
   Matches,
+  MaxLength,
 } from "class-validator";
+import { Gender } from "../../common/enums/gender.enum";
 
 export class CreateUserDto {
   @IsString()
@@ -17,6 +20,7 @@ export class CreateUserDto {
   email: string;
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   @Matches(
     /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/,
     {
@@ -25,10 +29,14 @@ export class CreateUserDto {
     },
   )
   password: string;
+
+  @IsNotEmpty()
+  @IsEnum(Gender)
+  gender: Gender;
   @IsOptional()
   @IsString()
   @Matches(/^01[0125][0-9]{8}$/, {
     message: "Phone number must be a valid Egyptian mobile number",
   })
-  phone?: string;
+  phone?: string | null;
 }

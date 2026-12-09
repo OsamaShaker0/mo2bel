@@ -6,16 +6,33 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 import { UsersModule } from "./users/users.module";
 import databaseConfig from "./config/database.config";
 import { validationSchema } from "./config/validation.schema";
+import { JwtModule } from "@nestjs/jwt";
+import jwtConfig from "./config/jwt.config";
+import { AuthGuard } from "./auth/guards/auth.guard";
+import { RolesGuard } from "./auth/guards/roles.guard";
+import appConfig from "./config/app.config";
+import mailConfig from "./config/mail.config";
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      load: [databaseConfig],
+      load: [appConfig, databaseConfig, jwtConfig, mailConfig],
       envFilePath: ".env",
       validationSchema: validationSchema,
     }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
+    JwtModule.registerAsync({
+      global: true,
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        secret: config.getOrThrow<string>("jwt.secret"),
+        signOptions: {
+          expiresIn: config.get<string>("jwt.expiresIn") ?? "7d",
+        },
+      }),
+    }),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -32,6 +49,10 @@ import { validationSchema } from "./config/validation.schema";
     }),
     UsersModule,
   ],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: AuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
+  ],
 })
 export class AppModule {}

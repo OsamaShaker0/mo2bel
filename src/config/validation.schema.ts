@@ -1,4 +1,4 @@
-import Joi from 'joi';
+import Joi from "joi";
 
 export const validationSchema = Joi.object({
   DATABASE_PORT: Joi.number().required().default(5432),
@@ -8,5 +8,9 @@ export const validationSchema = Joi.object({
   DATABASE_NAME: Joi.string().required(),
   DATABASE_AUTO_LOAD_ENTITIES: Joi.boolean().required().default(true),
   DATABASE_SYNCHRONIZE: Joi.boolean().required().default(false),
- 
+  JWT_SECRET: Joi.string().required(),
+  JWT_EXPIRES_IN: Joi.string().required(),
+  APP_NAME: Joi.string().required(),
+  MAIL_USER: Joi.string().required(),
+  MAIL_PASS: Joi.string().required(),
 });
