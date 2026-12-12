@@ -5,12 +5,11 @@ import {
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { ProductStatus } from "../common/enums";
 import { Category } from "./category.entity";
-import { Product } from "../products/product.entity";
+import { Product } from "../products/entities/product.entity";
 import { CreateCategoryDto } from "./dtos/create-category.dto";
-import StreamTransport from "nodemailer/lib/stream-transport";
 import { PatchCategoryDto } from "./dtos/patch-category";
+import { ProductStatus } from "../common/enums/product-status.enum";
 
 @Injectable()
 export class CategoriesService {
