@@ -1,16 +1,12 @@
-import {
-  Controller,
-  Get,
-  Param,
-  ParseUUIDPipe,
-} from "@nestjs/common";
+import { Controller, Get, Param, ParseUUIDPipe } from "@nestjs/common";
 import { ProductsService } from "./products.service";
-
-@Controller()
+import { isPublic } from "../common/decorators/public.decorators";
+@isPublic()
+@Controller("")
 export class ProductsController {
   constructor(private readonly products: ProductsService) {}
 
-  @Get("products/:id")
+  @Get("products")
   getAllProducts() {
     return this.products.getProducts();
   }

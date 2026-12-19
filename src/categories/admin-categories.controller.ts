@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Delete,
+  Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -12,10 +14,18 @@ import {
 import { CreateCategoryDto } from "./dtos/create-category.dto";
 import { CategoriesService } from "./categories.service";
 import { PatchCategoryDto } from "./dtos/patch-category";
+import { Roles } from "../common/decorators/roles.decorator";
+import { UserRole } from "../common/enums/user-role.enum";
 
+@Roles(UserRole.Admin)
 @Controller("admin/categories")
 export class AdminCategoriesController {
   constructor(private readonly categories: CategoriesService) {}
+
+  @Get()
+  findAllForAdmin() {
+    return this.categories.findAllForAdmin();
+  }
 
   @Post()
   create(@Body() dto: CreateCategoryDto) {
@@ -23,23 +33,21 @@ export class AdminCategoriesController {
   }
 
   @Put(":id")
-  async update(
+  update(
     @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: CreateCategoryDto,
   ) {
-    return await this.categories.putCategory(id, dto);
+    return this.categories.putCategory(id, dto);
   }
 
   @Patch(":id")
-  async patch(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body() dto: PatchCategoryDto,
-  ) {
-    return await this.categories.patchCategory(id, dto);
+  patch(@Param("id", ParseUUIDPipe) id: string, @Body() dto: PatchCategoryDto) {
+    return this.categories.patchCategory(id, dto);
   }
 
   @Delete(":id")
-  async remove(@Param("id", ParseUUIDPipe) id: string) {
-    return await this.categories.deleteCategory(id);
+  @HttpCode(204)
+  remove(@Param("id", ParseUUIDPipe) id: string) {
+    return this.categories.deleteCategory(id);
   }
 }

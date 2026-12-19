@@ -5,13 +5,14 @@ import {
   JoinColumn,
   ManyToOne,
   OneToMany,
+  OneToOne,
   PrimaryGeneratedColumn,
 } from "typeorm";
-import { Category } from "../../categories/category.entity";
 import { Governorate } from "../../common/enums/governorates.enum";
 import { ProductSource } from "../../common/enums/product-source.enum";
 import { ProductStatus } from "../../common/enums/product-status.enum";
 import { ProductPhoto } from "./product-photo.entity";
+import { Category } from "../../categories/entities/category.entity";
 
 @Entity("products")
 export class Product {
@@ -30,7 +31,7 @@ export class Product {
   @Column({ type: "enum", enum: ProductSource })
   source: ProductSource;
 
-  @Column("uuid",{ nullable: true })
+  @Column("uuid", { nullable: true })
   vendorId: string | null;
 
   @Column()
@@ -57,7 +58,6 @@ export class Product {
   @Column({
     type: "enum",
     enum: ProductStatus,
-    enumName: "product_status",
     default: ProductStatus.Pending,
   })
   status: ProductStatus;
@@ -68,8 +68,8 @@ export class Product {
   @Column({ type: "text", nullable: true })
   adminNotes: string | null;
 
-  @Column("uuid")
-  approvedBy: string ;
+  @Column("uuid", { nullable: true })
+  approvedBy: string | null;
 
   @Column({ type: "timestamptz", nullable: true })
   approvedAt: Date | null;
@@ -86,12 +86,15 @@ export class Product {
   @Column({
     type: "timestamptz",
     default: () => "now()",
+    nullable: true,
   })
   priceUpdatedAt: Date;
 
-  @CreateDateColumn({ name: "created_at", type: "timestamptz" })
+  @CreateDateColumn({ type: "timestamptz" })
   createdAt: Date;
 
-  @OneToMany(() => ProductPhoto, (product) => product.product)
-  photos: ProductPhoto[];
+  @OneToOne(() => ProductPhoto, (photo) => photo.product, {
+    cascade: ["insert"],
+  })
+  photos: ProductPhoto;
 }

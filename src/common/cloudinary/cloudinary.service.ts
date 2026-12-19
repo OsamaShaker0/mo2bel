@@ -1,0 +1,46 @@
+import { BadRequestException, Injectable } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { v2 as cloudinary, type UploadApiResponse } from "cloudinary";
+import { Readable } from "node:stream";
+import type {} from "multer";
+
+@Injectable()
+export class CloudinaryService {
+  constructor(private readonly configService: ConfigService) {
+    cloudinary.config({
+      cloud_name: this.configService.getOrThrow("cloudinary.cloudName"),
+      api_key: this.configService.getOrThrow("cloudinary.apiKey"),
+      api_secret: this.configService.getOrThrow("cloudinary.apiSecret"),
+    });
+  }
+
+  uploadFile(
+    file: Express.Multer.File,
+    folder = "uploads",
+  ): Promise<UploadApiResponse> {
+    return new Promise((resolve, reject) => {
+      const stream = cloudinary.uploader.upload_stream(
+        { folder, resource_type: "auto" },
+        (error, result) => {
+          if (error || !result) {
+            return reject(
+              new BadRequestException(error?.message ?? "Upload failed"),
+            );
+          }
+
+          resolve(result);
+        },
+      );
+
+      Readable.from(file.buffer).pipe(stream);
+    });
+  }
+
+  uploadMany(files: Express.Multer.File[], folder = "uploads") {
+    return Promise.all(files.map((file) => this.uploadFile(file, folder)));
+  }
+
+  deleteFile(publicId: string) {
+    return cloudinary.uploader.destroy(publicId);
+  }
+}

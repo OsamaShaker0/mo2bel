@@ -8,8 +8,9 @@ import {
   Patch,
   Post,
   Query,
+  UploadedFiles,
+  UseInterceptors,
 } from "@nestjs/common";
-import { CurrentUser } from "../common/actor";
 import { User } from "../users/entities/user.entity";
 import { CreateProductDto } from "./dtos/create-product.dto";
 import { ProductsService } from "./products.service";
@@ -17,7 +18,11 @@ import { AdminListQuery } from "./dtos/admin-query-list.dto";
 import { UpdateProductDto } from "./dtos/update-product.dto";
 import { ContactedDto } from "./dtos/contacted.dto";
 import { RejectDto } from "./dtos/reject-prodect.dto";
-
+import { CurrentUser } from "../common/decorators/current-user.decorator";
+import { Roles } from "../common/decorators/roles.decorator";
+import { UserRole } from "../common/enums/user-role.enum";
+import { FileFieldsInterceptor } from "@nestjs/platform-express";
+@Roles(UserRole.Admin)
 @Controller("admin/products")
 export class AdminProductsController {
   constructor(private readonly products: ProductsService) {}
@@ -28,8 +33,22 @@ export class AdminProductsController {
   }
 
   @Post()
-  create(@CurrentUser() admin: User, @Body() dto: CreateProductDto) {
-    return this.products.createForAdmin(admin, dto);
+  @UseInterceptors(
+    FileFieldsInterceptor([
+      { name: "mainImage", maxCount: 1 },
+      { name: "photos", maxCount: 10 },
+    ]),
+  )
+  create(
+    @CurrentUser() admin: User,
+    @Body() dto: CreateProductDto,
+    @UploadedFiles()
+    files: {
+      mainImage?: Express.Multer.File[];
+      photos?: Express.Multer.File[];
+    },
+  ) {
+    return this.products.createForAdmin(admin, dto, files);
   }
 
   @Patch(":id")

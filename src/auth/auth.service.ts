@@ -13,7 +13,10 @@ import { User } from "../users/entities/user.entity";
 import { UserStatus } from "../common/enums/user-status.enum";
 import { mailService } from "../mail/mail.service";
 import { EmailContent } from "../common/interfaces/email.interface";
-import { verifyEmailTemplate } from "../mail/templates/index.templates";
+import {
+  forgetPasswordTemplate,
+  verifyEmailTemplate,
+} from "../mail/templates/index.templates";
 import { ConfigService } from "@nestjs/config";
 import { ForgetPasswordDto } from "./dtos/forget-password.dto";
 import { VerifyEmailDto } from "./dtos/verify-email.dto";
@@ -36,13 +39,16 @@ export class AuthService {
     const hashedPassword = await this.hashing.hash(dto.password);
     let verifyToken = await this.tokens.createHashToken();
     let hashedVerifyToken = await this.hashing.hash(verifyToken);
-    const user = await this.users.create({
-      name: dto.name,
-      email: dto.email.toLowerCase(),
-      phone: dto.phone ? dto.phone : null,
-      password: hashedPassword,
-      gender: dto.gender,
-    });
+    const user = await this.users.create(
+      {
+        name: dto.name,
+        email: dto.email.toLowerCase(),
+        phone: dto.phone ? dto.phone : null,
+        gender: dto.gender,
+        password: hashedPassword,
+      },
+      hashedPassword,
+    );
     user.VerifyEmailTokenHash = hashedVerifyToken;
     await this.users.saveUser(user);
     const html = verifyEmailTemplate.replace("{{TOKEN}}", verifyToken);
@@ -53,6 +59,7 @@ export class AuthService {
       html: html,
     };
     await this.mailService.sendEmail(emailContent);
+    return { msg: "check your email" };
   }
 
   async login(dto: LoginDto) {
@@ -64,6 +71,10 @@ export class AuthService {
       throw new UnauthorizedException("Account not  Verified ");
     if (user.status === UserStatus.Suspended)
       throw new UnauthorizedException("Account suspended");
+    const isMatch = await this.hashing.compare(dto.password, user.passwordHash);
+    if (!isMatch) {
+      throw new UnauthorizedException("Wrong email or password");
+    }
     const payload: Payload = {
       id: user.id,
       email: user.email,
@@ -95,11 +106,11 @@ export class AuthService {
     const hashedToken = await this.hashing.hash(token);
     user.resetPasswordTokenHash = hashedToken;
     await this.users.saveUser(user);
-    const html = verifyEmailTemplate.replace("{{TOKEN}}", token);
+    const html = forgetPasswordTemplate.replace("{{TOKEN}}", token);
     let emailContent: EmailContent = {
       from: this.config.getOrThrow("mail.user"),
       to: user.email,
-      subject: "verify user email",
+      subject: "reset user email",
       html: html,
     };
     await this.mailService.sendEmail(emailContent);
@@ -119,6 +130,8 @@ export class AuthService {
       throw new BadRequestException("Invalid data");
     }
     user.isVerified = true;
+    user.status = UserStatus.Active;
+    user.VerifyEmailTokenHash = null;
     await this.users.saveUser(user);
     return { msg: "email is Verified" };
   }
@@ -136,8 +149,9 @@ export class AuthService {
     }
     user.passwordHash = await this.hashing.hash(dto.newPassword);
     user.resetPasswordTokenHash = null;
+    user.refreshTokenHash = null;
+    user.refreshTokenExpire = null;
     await this.users.saveUser(user);
     return { meg: "password updated " };
   }
-  
 }

@@ -9,7 +9,7 @@ import { JwtService } from "@nestjs/jwt";
 
 import { UsersService } from "../../users/users.service.js";
 import { Payload } from "../providers/tokens.provider.js";
-import { OPTIONAL_AUTH_KEY } from "../../common/constants.js";
+import { OPTIONAL_AUTH_KEY, PUBLIC } from "../../common/constants.js";
 import { UserStatus } from "../../common/enums/user-status.enum.js";
 
 @Injectable()
@@ -22,7 +22,12 @@ export class AuthGuard implements CanActivate {
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const req = ctx.switchToHttp().getRequest();
+    const isPublic = this.reflector.getAllAndOverride<boolean>(PUBLIC, [
+      ctx.getHandler(),
+      ctx.getClass(),
+    ]);
 
+    if (isPublic) return true;
     const optional = this.reflector.getAllAndOverride<boolean>(
       OPTIONAL_AUTH_KEY,
       [ctx.getHandler(), ctx.getClass()],

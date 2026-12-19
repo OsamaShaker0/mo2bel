@@ -10,14 +10,26 @@ import { JwtModule } from "@nestjs/jwt";
 import jwtConfig from "./config/jwt.config";
 import { AuthGuard } from "./auth/guards/auth.guard";
 import { RolesGuard } from "./auth/guards/roles.guard";
+import { CloudinaryModule } from "./common/cloudinary/cloudinary.module";
 import appConfig from "./config/app.config";
 import mailConfig from "./config/mail.config";
+import cloudinaryConfig from "./config/cloudinary.config";
+import { AuthModule } from "./auth/auth.module";
+import { CategoriesModule } from "./categories/categories.module";
+import { ProductsModule } from "./products/products.module";
+import { MailModule } from "./mail/mail.module";
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      load: [appConfig, databaseConfig, jwtConfig, mailConfig],
+      load: [
+        appConfig,
+        databaseConfig,
+        jwtConfig,
+        mailConfig,
+        cloudinaryConfig,
+      ],
       envFilePath: ".env",
       validationSchema: validationSchema,
     }),
@@ -29,7 +41,7 @@ import mailConfig from "./config/mail.config";
       useFactory: (config: ConfigService) => ({
         secret: config.getOrThrow<string>("jwt.secret"),
         signOptions: {
-          expiresIn: config.get<string>("jwt.expiresIn") ?? "7d",
+          expiresIn: config.getOrThrow<string>("jwt.expiresIn") ?? "7d",
         },
       }),
     }),
@@ -47,7 +59,12 @@ import mailConfig from "./config/mail.config";
         synchronize: config.getOrThrow<boolean>("database.synchronize"),
       }),
     }),
+    AuthModule,
+    CategoriesModule,
+    ProductsModule,
     UsersModule,
+    CloudinaryModule,
+    MailModule
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

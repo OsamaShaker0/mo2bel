@@ -9,17 +9,22 @@ import { UpdateProductDto } from "../dtos/update-product.dto";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Product } from "../entities/product.entity";
 import { Repository } from "typeorm";
-import { ProductPhoto } from "../entities/product-photo.entity";
 import { HelperProducts } from "./helper-products";
 import { User } from "../../users/entities/user.entity";
 import { CreateProductDto } from "../dtos/create-product.dto";
+import { CategoriesService } from "../../categories/categories.service";
+import { CloudinaryService } from "../../common/cloudinary/cloudinary.service";
 
 @Injectable()
 export class AdminProductsProvider {
   constructor(
     @InjectRepository(Product) private readonly products: Repository<Product>,
-    @InjectRepository(ProductPhoto)
+    
     private readonly helperProvider: HelperProducts,
+
+    private readonly categories: CategoriesService,
+
+    private readonly cloudinaryService: CloudinaryService,
   ) {}
 
   async adminList(status?: ProductStatus) {
@@ -39,7 +44,7 @@ export class AdminProductsProvider {
     }
     product.vendorContactedAt = new Date();
     if (note) product.adminNotes = note;
-    return this.products.save(product);
+    return await this.products.save(product);
   }
 
   async approve(admin: User, id: string) {
@@ -53,7 +58,7 @@ export class AdminProductsProvider {
     product.approvedBy = admin.id;
     product.approvedAt = new Date();
     product.rejectionReason = null;
-    return this.products.save(product);
+    return await this.products.save(product);
   }
 
   async reject(admin: User, id: string, reason: string) {
@@ -62,23 +67,49 @@ export class AdminProductsProvider {
     product.rejectionReason = reason;
     product.approvedBy = null;
     product.approvedAt = null;
-    return this.products.save(product);
+    return await this.products.save(product);
   }
+  async adminCreate(
+    admin: User,
+    dto: CreateProductDto,
+    files: {
+      mainImage?: Express.Multer.File[];
+      photos?: Express.Multer.File[];
+    },
+  ) {
+    const category = await this.categories.getOrFailForAdmin(dto.categoryId);
 
-  async adminCreate(admin: User, dto: CreateProductDto) {
-    await this.helperProvider.getOrFail(dto.categoryId);
-    return this.products.save(
-      this.products.create({
-        ...dto,
-        description: dto.description ?? null,
-        specs: dto.specs ?? {},
-        vendorId: null,
-        source: ProductSource.Admin,
-        status: ProductStatus.Approved,
-        approvedBy: admin.id,
-        approvedAt: new Date(),
-      }),
+    const mainImage = files.mainImage?.[0];
+
+    if (!mainImage || !files.photos) {
+      throw new BadRequestException("Main image is required");
+    }
+
+    const uploadedMainImage =
+      await this.cloudinaryService.uploadFile(mainImage);
+
+    const uploadedPhotos = await this.cloudinaryService.uploadMany(
+      files.photos,
     );
+
+    const product = this.products.create({
+      ...dto,
+      category,
+      categoryId: category.id,
+      vendorId: null,
+      source: ProductSource.Admin,
+      status: ProductStatus.Approved,
+      mainImageUrl: uploadedMainImage.secure_url,
+      approvedBy: admin.id,
+      approvedAt: new Date(),
+
+      photos: {
+        mainPhoto: uploadedMainImage.secure_url,
+        images: uploadedPhotos.map((img) => img.secure_url),
+      },
+    });
+
+    return this.products.save(product);
   }
 
   async adminUpdate(id: string, dto: UpdateProductDto) {
@@ -88,7 +119,7 @@ export class AdminProductsProvider {
     if (dto.price !== undefined && dto.price !== product.price)
       product.priceUpdatedAt = new Date();
     Object.assign(product, dto);
-    return this.products.save(product);
+    return await this.products.save(product);
   }
 
   async adminDelete(id: string) {

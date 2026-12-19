@@ -1,7 +1,8 @@
 import { ConfigService } from "@nestjs/config";
 import * as nodemailer from "nodemailer";
 import { EmailContent } from "../common/interfaces/email.interface";
-
+import { Injectable } from "@nestjs/common";
+@Injectable()
 export class mailService {
   private readonly transporter: nodemailer.Transporter;
 
@@ -9,8 +10,8 @@ export class mailService {
     this.transporter = nodemailer.createTransport({
       service: "gmail",
       auth: {
-        user: this.configService.getOrThrow("email.user"),
-        pass: this.configService.getOrThrow("email.pass"),
+        user: this.configService.getOrThrow("mail.user"),
+        pass: this.configService.getOrThrow("mail.pass"),
       },
     });
   }

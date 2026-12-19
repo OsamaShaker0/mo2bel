@@ -1,6 +1,5 @@
-import { Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { ProductPhoto } from "../entities/product-photo.entity";
 import { Product } from "../entities/product.entity";
 import { Repository } from "typeorm";
 import { CategoriesService } from "../../categories/categories.service";
@@ -9,8 +8,8 @@ import { CreateProductDto } from "../dtos/create-product.dto";
 import { ProductSource } from "../../common/enums/product-source.enum";
 import { ProductStatus } from "../../common/enums/product-status.enum";
 import { UpdateProductDto } from "../dtos/update-product.dto";
-import { AddPhotoDto } from "../dtos/add-product-photo.dto";
 import { HelperProducts } from "./helper-products";
+import { CloudinaryService } from "../../common/cloudinary/cloudinary.service";
 
 @Injectable()
 export class VendorProductsProvider {
@@ -18,12 +17,11 @@ export class VendorProductsProvider {
     @InjectRepository(Product)
     private readonly products: Repository<Product>,
 
-    @InjectRepository(ProductPhoto)
-    private readonly photos: Repository<ProductPhoto>,
-
     private readonly helperProvider: HelperProducts,
 
     private readonly categories: CategoriesService,
+
+    private readonly cloudinaryService: CloudinaryService,
   ) {}
 
   getAllVonderProducts(vendorId: string) {
@@ -33,18 +31,43 @@ export class VendorProductsProvider {
     });
   }
 
-  async vendorCreateProduct(vendor: User, dto: CreateProductDto) {
-    await this.categories.getOrFail(dto.categoryId);
-    return this.products.save(
-      this.products.create({
-        ...dto,
-        description: dto.description ?? null,
-        specs: dto.specs ?? {},
-        vendorId: vendor.id,
-        source: ProductSource.Vendor,
-        status: ProductStatus.Pending,
-      }),
-    );
+  async vendorCreateProduct(
+    vendor: User,
+    dto: CreateProductDto,
+    files: {
+      mainImage?: Express.Multer.File[];
+      photos?: Express.Multer.File[];
+    },
+  ) {
+    const category = await this.categories.getOrFail(dto.categoryId);
+
+    const mainImage = files.mainImage?.[0];
+
+    if (!mainImage || !files.photos) {
+      throw new BadRequestException("Main image is required");
+    }
+
+    const uploadedMainImage =
+      await this.cloudinaryService.uploadFile(mainImage);
+
+    const uploadedPhotos = await this.cloudinaryService.uploadMany(files.photos)
+
+    const product = this.products.create({
+      ...dto,
+      category,
+      categoryId: category.id,
+      vendorId: vendor.id,
+      source: ProductSource.Vendor,
+      status: ProductStatus.Pending,
+      mainImageUrl: uploadedMainImage.secure_url,
+
+      photos: {
+        mainPhoto: uploadedMainImage.secure_url,
+        images: uploadedPhotos.map((img) => img.secure_url),
+      },
+    });
+
+    return this.products.save(product);
   }
 
   async vendorUpdateProduct(vendor: User, id: string, dto: UpdateProductDto) {
@@ -61,19 +84,5 @@ export class VendorProductsProvider {
     const product = await this.helperProvider.ownedBy(vendor, id);
     product.available = available;
     return this.products.save(product);
-  }
-
-  async vendorAddPhoto(vendor: User, id: string, dto: AddPhotoDto) {
-    const product = await this.helperProvider.ownedBy(vendor, id);
-    const photo = await this.photos.save(
-      this.photos.create({
-        productId: id,
-        url: dto.url,
-        sortOrder: dto.sortOrder ?? 0,
-      }),
-    );
-    this.helperProvider.sendBackToReview(product);
-    await this.products.save(product);
-    return photo;
   }
 }

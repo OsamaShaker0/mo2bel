@@ -6,7 +6,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from "typeorm";
-import { Product } from "../products/entities/product.entity";
+import { Product } from "../../products/entities/product.entity";
 
 @Entity("categories")
 export class Category {
@@ -24,9 +24,6 @@ export class Category {
 
   @Column({ type: "text" })
   description: string;
-
-  @Column({ default: 0 })
-  sortOrder: number;
 
   @Column({ default: false })
   qtyEnabled: boolean;

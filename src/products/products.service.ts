@@ -7,7 +7,6 @@ import { PublicProductsProvider } from "./providers/public-products.provider";
 import { User } from "../users/entities/user.entity";
 import { CreateProductDto } from "./dtos/create-product.dto";
 import { UpdateProductDto } from "./dtos/update-product.dto";
-import { AddPhotoDto } from "./dtos/add-product-photo.dto";
 
 @Injectable()
 export class ProductsService {
@@ -35,8 +34,15 @@ export class ProductsService {
     return this.adminProductsProvider.reject(admin, id, reason);
   }
 
-  public async createForAdmin(admin: User, dto: CreateProductDto) {
-    return this.adminProductsProvider.adminCreate(admin, dto);
+  public async createForAdmin(
+    admin: User,
+    dto: CreateProductDto,
+    files: {
+      mainImage?: Express.Multer.File[];
+      photos?: Express.Multer.File[];
+    },
+  ) {
+    return this.adminProductsProvider.adminCreate(admin, dto, files);
   }
 
   public async updateForAdmin(id: string, dto: UpdateProductDto) {
@@ -51,8 +57,15 @@ export class ProductsService {
     return this.vendorProductsProvider.getAllVonderProducts(vendorId);
   }
 
-  public async createProductByVendor(vendor: User, dto: CreateProductDto) {
-    return this.vendorProductsProvider.vendorCreateProduct(vendor, dto);
+  public async createProductByVendor(
+    vendor: User,
+    dto: CreateProductDto,
+    files: {
+      mainImage?: Express.Multer.File[];
+      photos?: Express.Multer.File[];
+    },
+  ) {
+    return this.vendorProductsProvider.vendorCreateProduct(vendor, dto, files);
   }
 
   public async updateProductByVendor(
@@ -73,10 +86,6 @@ export class ProductsService {
       id,
       available,
     );
-  }
-
-  public async addPhotoByVendor(vendor: User, id: string, dto: AddPhotoDto) {
-    return this.vendorProductsProvider.vendorAddPhoto(vendor, id, dto);
   }
 
   public async getProductsForPublic(categoryId: string) {

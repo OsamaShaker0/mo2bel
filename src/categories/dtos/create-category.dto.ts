@@ -16,10 +16,6 @@ export class CreateCategoryDto {
   @Matches(/^[a-z0-9-]+$/)
   slug: string;
   @IsOptional()
-  @IsInt()
-  @Min(0)
-  sortOrder?: number;
-  @IsOptional()
   @IsBoolean()
   qtyEnabled?: boolean;
   @IsOptional()
@@ -28,4 +24,7 @@ export class CreateCategoryDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+  @IsString()
+  @IsNotEmpty()
+  description: string
 }

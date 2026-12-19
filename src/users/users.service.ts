@@ -24,12 +24,13 @@ export class UsersService {
     return await this.repo.findOne({ where: { email } });
   }
 
-  async create(dto: CreateUserDto) {
+  async create(dto: CreateUserDto, hash: string) {
     let user = await this.findByEmail(dto.email);
     if (user) {
       throw new BadRequestException("Invalid data");
     }
-    user = this.repo.create(dto);
+
+    user = this.repo.create({ ...dto, passwordHash: hash });
     return await this.repo.save(user);
   }
 

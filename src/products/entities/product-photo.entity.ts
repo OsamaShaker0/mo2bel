@@ -3,6 +3,7 @@ import {
   Entity,
   JoinColumn,
   ManyToOne,
+  OneToOne,
   PrimaryGeneratedColumn,
 } from "typeorm";
 import { Product } from "./product.entity";
@@ -15,12 +16,15 @@ export class ProductPhoto {
   @Column("uuid")
   productId: string;
 
-  @ManyToOne(() => Product, (product) => product.photos, {
+  @OneToOne(() => Product, (product) => product.photos, {
     onDelete: "CASCADE",
   })
-  @JoinColumn()
+  @JoinColumn({ name: "productId" })
   product: Product;
 
-  @Column()
-  url: string;
+  @Column({ type: "text" })
+  mainPhoto: string;
+
+  @Column({ type: "text", array: true, default: "{}" })
+  images: string[];
 }

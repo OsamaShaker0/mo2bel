@@ -5,19 +5,21 @@ import {
   IsObject,
   IsOptional,
   IsString,
-  IsUrl,
   IsUUID,
   Max,
   MaxLength,
   Min,
   MinLength,
 } from "class-validator";
+
 import { Governorate } from "../../common/enums/governorates.enum";
+import { Type } from "class-transformer";
 
 export class CreateProductDto {
   @IsNotEmpty()
   @IsUUID()
   categoryId: string;
+
   @IsNotEmpty()
   @IsString()
   @MinLength(3)
@@ -33,10 +35,9 @@ export class CreateProductDto {
   @IsInt()
   @Min(1)
   @Max(100_000_000)
+  @Type(() => Number)
   price: number;
 
-  @IsUrl({ require_protocol: true })
-  mainImageUrl: string;
   @IsNotEmpty()
   @IsEnum(Governorate)
   governorate: Governorate;

@@ -28,13 +28,13 @@ export class TokensProvider {
     return { token, expiresAt };
   }
    public async createHashToken() {
-    const token = randomBytes(32).toString("hex");
+    const token = randomBytes(5).toString("hex");
   
     return  token
   }
 
   public async forgetPasswordToken() {
-    const token = randomBytes(7).toString("hex");
+    const token = randomBytes(5).toString("hex");
     return token;
   }
 
