@@ -25,7 +25,7 @@ export class Product {
     nullable: false,
     onDelete: "RESTRICT",
   })
-  @JoinColumn({ name: "productId" })
+  @JoinColumn({ name: "categoryId" })
   category: Category;
 
   @Column({ type: "enum", enum: ProductSource })

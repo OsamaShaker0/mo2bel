@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { LessThanOrEqual, Repository } from "typeorm";
 import { ProductStatus } from "../../common/enums/product-status.enum";
 import { Product } from "../entities/product.entity";
 import { HelperProducts } from "./helper-products";
@@ -17,16 +17,23 @@ export class PublicProductsProvider {
 
   async getProducts() {
     const products = await this.products.find({
-      where: { status: ProductStatus.Approved },
+      where: { status: ProductStatus.Approved, available: true },
+      order: { createdAt: "DESC" },
     });
-    return products;
+    return products.map((p) => this.helperProvider.toPublic(p));
   }
 
-  async getProductsByCategory(categoryId: string) {
+  async getProductsByCategory(categoryId: string, maxPrice?: number) {
     const products = await this.products.find({
-      where: { categoryId: categoryId, status: ProductStatus.Approved },
+      where: {
+        categoryId,
+        status: ProductStatus.Approved,
+        available: true,
+        ...(maxPrice !== undefined ? { price: LessThanOrEqual(maxPrice) } : {}),
+      },
+      order: { price: "ASC" },
     });
-    return products;
+    return products.map((p) => this.helperProvider.toPublic(p));
   }
 
   async getProduct(id: string) {
@@ -37,7 +44,7 @@ export class PublicProductsProvider {
     if (!product) throw new NotFoundException("Product not found");
     return {
       ...this.helperProvider.toPublic(product),
-      photos: product.photos,
+      photos: product.photos?.images ?? [],
     };
   }
 }

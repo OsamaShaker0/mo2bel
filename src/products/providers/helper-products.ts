@@ -33,7 +33,7 @@ export class HelperProducts {
     product.approvedAt = null;
     product.rejectionReason = null;
   }
-  async toPublic(product: Product) {
+  toPublic(product: Product) {
     return {
       id: product.id,
       categoryId: product.categoryId,

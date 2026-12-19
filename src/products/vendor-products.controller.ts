@@ -17,7 +17,7 @@ import { AvailabilityDto } from "./dtos/availability-product.dto";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
 import { Roles } from "../common/decorators/roles.decorator";
 import { UserRole } from "../common/enums/user-role.enum";
-import { FileFieldsInterceptor } from "@nestjs/platform-express";
+import { ProductFilesInterceptor } from "./upload.options";
 import type {} from "multer";
 @Controller("vendor/products")
 export class VendorProductsController {
@@ -29,12 +29,7 @@ export class VendorProductsController {
   }
   @Roles(UserRole.Vendor)
   @Post()
-  @UseInterceptors(
-    FileFieldsInterceptor([
-      { name: "mainImage", maxCount: 1 },
-      { name: "photos", maxCount: 10 },
-    ]),
-  )
+  @UseInterceptors(ProductFilesInterceptor)
   create(
     @CurrentUser() user : User,
     @Body() dto: CreateProductDto,

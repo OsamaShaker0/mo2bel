@@ -21,7 +21,7 @@ import { RejectDto } from "./dtos/reject-prodect.dto";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
 import { Roles } from "../common/decorators/roles.decorator";
 import { UserRole } from "../common/enums/user-role.enum";
-import { FileFieldsInterceptor } from "@nestjs/platform-express";
+import { ProductFilesInterceptor } from "./upload.options";
 @Roles(UserRole.Admin)
 @Controller("admin/products")
 export class AdminProductsController {
@@ -33,12 +33,7 @@ export class AdminProductsController {
   }
 
   @Post()
-  @UseInterceptors(
-    FileFieldsInterceptor([
-      { name: "mainImage", maxCount: 1 },
-      { name: "photos", maxCount: 10 },
-    ]),
-  )
+  @UseInterceptors(ProductFilesInterceptor)
   create(
     @CurrentUser() admin: User,
     @Body() dto: CreateProductDto,

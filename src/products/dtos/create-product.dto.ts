@@ -13,7 +13,7 @@ import {
 } from "class-validator";
 
 import { Governorate } from "../../common/enums/governorates.enum";
-import { Type } from "class-transformer";
+import { Transform, Type } from "class-transformer";
 
 export class CreateProductDto {
   @IsNotEmpty()
@@ -43,6 +43,14 @@ export class CreateProductDto {
   governorate: Governorate;
 
   @IsOptional()
+  @Transform(({ value }) => {
+    if (typeof value !== "string") return value;
+    try {
+      return JSON.parse(value);
+    } catch {
+      return value; 
+    }
+  })
   @IsObject()
   specs?: Record<string, unknown>;
 }

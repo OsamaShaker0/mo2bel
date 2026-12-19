@@ -35,7 +35,7 @@ export class AuthGuard implements CanActivate {
 
     const header: string | undefined = req.headers["authorization"];
 
-    const token = await this.extractToken(header);
+    const token = this.extractToken(header);
 
     if (!token) {
       if (optional) return true;
@@ -59,13 +59,8 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException();
     }
   }
-  private async extractToken(header?: string) {
+  private extractToken(header?: string): string | undefined {
     const [type, token] = header?.split(" ") ?? [];
-
-    if (type !== "Bearer" || !token) {
-      throw new UnauthorizedException();
-    }
-
-    return token;
+    return type === "Bearer" && token ? token : undefined;
   }
 }

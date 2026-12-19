@@ -88,8 +88,8 @@ export class ProductsService {
     );
   }
 
-  public async getProductsForPublic(categoryId: string) {
-    return this.publicProductsProvider.getProductsByCategory(categoryId);
+  public async getProductsForPublic(categoryId: string, maxPrice?: number) {
+    return this.publicProductsProvider.getProductsByCategory(categoryId, maxPrice);
   }
 
   public async getSingleProduct(productId: string) {

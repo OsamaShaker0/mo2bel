@@ -41,16 +41,17 @@ export class VendorProductsProvider {
   ) {
     const category = await this.categories.getOrFail(dto.categoryId);
 
-    const mainImage = files.mainImage?.[0];
+    const mainImage = files?.mainImage?.[0];
 
-    if (!mainImage || !files.photos) {
+    if (!mainImage) {
       throw new BadRequestException("Main image is required");
     }
+    const extraPhotos = files?.photos ?? [];
 
     const uploadedMainImage =
       await this.cloudinaryService.uploadFile(mainImage);
 
-    const uploadedPhotos = await this.cloudinaryService.uploadMany(files.photos)
+    const uploadedPhotos = await this.cloudinaryService.uploadMany(extraPhotos)
 
     const product = this.products.create({
       ...dto,

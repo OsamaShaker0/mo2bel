@@ -1,4 +1,11 @@
-import { Controller, Get, Param, ParseUUIDPipe } from "@nestjs/common";
+import {
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  ParseUUIDPipe,
+  Query,
+} from "@nestjs/common";
 import { ProductsService } from "./products.service";
 import { isPublic } from "../common/decorators/public.decorators";
 @isPublic()
@@ -12,8 +19,11 @@ export class ProductsController {
   }
 
   @Get("categories/:id/products")
-  getProductsByCategory(@Param("id", ParseUUIDPipe) id: string) {
-    return this.products.getProductsForPublic(id);
+  getProductsByCategory(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Query("maxPrice", new ParseIntPipe({ optional: true })) maxPrice?: number,
+  ) {
+    return this.products.getProductsForPublic(id, maxPrice);
   }
 
   @Get("products/:id")
