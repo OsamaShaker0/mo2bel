@@ -23,7 +23,10 @@ export class UsersService {
   async findByEmail(email: string) {
     return await this.repo.findOne({ where: { email } });
   }
-
+  async findByRefreshToken(token: string) {
+    const user = await this.repo.findOne({where:{refreshTokenHash:token}})
+    return user
+  }
   async create(dto: CreateUserDto, hash: string) {
     let user = await this.findByEmail(dto.email);
     if (user) {

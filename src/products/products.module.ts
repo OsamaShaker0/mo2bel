@@ -29,6 +29,6 @@ import { HelperProducts } from "./providers/helper-products";
     ProductsService,
     HelperProducts,
   ],
-  exports: [PublicProductsProvider],
+  exports: [PublicProductsProvider, ProductsService],
 })
 export class ProductsModule {}

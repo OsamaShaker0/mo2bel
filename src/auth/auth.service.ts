@@ -21,6 +21,8 @@ import { ConfigService } from "@nestjs/config";
 import { ForgetPasswordDto } from "./dtos/forget-password.dto";
 import { VerifyEmailDto } from "./dtos/verify-email.dto";
 import { ResetPasswordDto } from "./dtos/reset-password.dto";
+import { RefreshTokenDto } from "./dtos/refresh-token.dto";
+import { isMACAddress } from "class-validator";
 
 @Injectable()
 export class AuthService {
@@ -153,5 +155,49 @@ export class AuthService {
     user.refreshTokenExpire = null;
     await this.users.saveUser(user);
     return { meg: "password updated " };
+  }
+
+  async createNewTokens(dto: RefreshTokenDto) {
+    const [userId, token] = dto.refreshToken.split(".");
+
+    if (!userId || !token) {
+      throw new UnauthorizedException("Invalid refresh token");
+    }
+
+    const user = await this.users.findById(userId);
+
+    if (!user || !user.refreshTokenHash || !user.refreshTokenExpire) {
+      throw new UnauthorizedException("Invalid refresh token");
+    }
+
+    const isMatch = await this.hashing.compare(
+      dto.refreshToken,
+      user.refreshTokenHash,
+    );
+
+    if (!isMatch) {
+      throw new UnauthorizedException("Invalid refresh token");
+    }
+
+    if (user.refreshTokenExpire <= new Date()) {
+      throw new UnauthorizedException("Refresh token expired");
+    }
+
+    const newTokens = await this.tokens.createTokens({
+      id: user.id,
+      email: user.email,
+      role: user.role,
+    });
+
+    user.refreshTokenHash = await this.hashing.hash(newTokens.refreshToken);
+
+    user.refreshTokenExpire = newTokens.expiresAt;
+
+    await this.users.saveUser(user);
+
+    return {
+      accessToken: newTokens.accessToken,
+      refreshToken: newTokens.refreshToken,
+    };
   }
 }

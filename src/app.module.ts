@@ -18,6 +18,7 @@ import { AuthModule } from "./auth/auth.module";
 import { CategoriesModule } from "./categories/categories.module";
 import { ProductsModule } from "./products/products.module";
 import { MailModule } from "./mail/mail.module";
+import { PlanModule } from './plan/plan.module';
 
 @Module({
   imports: [
@@ -64,7 +65,8 @@ import { MailModule } from "./mail/mail.module";
     ProductsModule,
     UsersModule,
     CloudinaryModule,
-    MailModule
+    MailModule,
+    PlanModule
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

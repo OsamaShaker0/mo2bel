@@ -22,15 +22,17 @@ export class TokensProvider {
     });
   }
 
-  public async signRefreshToken() {
+  public async signRefreshToken(userId: string) {
     const token = randomBytes(32).toString("hex");
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    return { token, expiresAt };
+    return {
+      token: `${userId}.${token}`,
+      expiresAt,
+    };
   }
-   public async createHashToken() {
+  public async createHashToken() {
     const token = randomBytes(5).toString("hex");
-  
-    return  token
+    return token;
   }
 
   public async forgetPasswordToken() {
@@ -41,7 +43,7 @@ export class TokensProvider {
   public async createTokens(payload: Payload) {
     const [accessToken, refreshToken] = await Promise.all([
       this.signAccessToken(payload),
-      this.signRefreshToken(),
+      this.signRefreshToken(payload.id),
     ]);
     const { token, expiresAt } = refreshToken;
     return {
@@ -52,7 +54,7 @@ export class TokensProvider {
   }
 
   public async decodeAccessToken(token: string) {
-    const payload: Payload = await this.jwtService.decode(token);
+    const payload: Payload = await this.jwtService.verify(token);
     return payload;
   }
 }

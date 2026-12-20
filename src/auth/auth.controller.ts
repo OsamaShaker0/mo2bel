@@ -9,6 +9,7 @@ import { ForgetPasswordDto } from "./dtos/forget-password.dto";
 import { ResetPasswordDto } from "./dtos/reset-password.dto";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
 import { isPublic } from "../common/decorators/public.decorators";
+import { RefreshTokenDto } from "./dtos/refresh-token.dto";
 
 @Controller("auth")
 @Throttle({ default: { limit: 10, ttl: 60_000 } })
@@ -43,5 +44,10 @@ export class AuthController {
   @Post("reset-password")
   resetPassword(@Body() dto: ResetPasswordDto) {
     return this.auth.resetPassword(dto);
+  }
+  @isPublic()
+  @Post("generate-tokens")
+  async generateTokens(@Body()dto:RefreshTokenDto){
+    return this.auth.createNewTokens(dto)
   }
 }

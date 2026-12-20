@@ -1,0 +1,127 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+
+import { Plan } from "./entities/plan.entity";
+import { PlanItem } from "./entities/plan-item.enitity";
+import { CreatePlanItemDto } from "./dtos/create-plan-item.dto";
+import { ProductsService } from "../products/products.service";
+
+@Injectable()
+export class PlanService {
+  constructor(
+    @InjectRepository(Plan)
+    private readonly planRepo: Repository<Plan>,
+
+    @InjectRepository(PlanItem)
+    private readonly planItemRepo: Repository<PlanItem>,
+
+    private readonly productService: ProductsService,
+  ) {}
+
+  async getMyPlan(userId?: string, guestId?: string) {
+    if (!userId && !guestId) {
+      throw new BadRequestException("Owner is required");
+    }
+    let plan = await this.planRepo.findOne({
+      where: userId ? { userId } : { guestId },
+      relations:{planItems:true}
+    });
+    if (!plan) {
+      throw new NotFoundException("You Do not have plan yet");
+    }
+    return plan;
+  }
+
+  private async getOrCreatePlan(
+    userId?: string,
+    guestId?: string,
+  ): Promise<Plan> {
+    if (!userId && !guestId) {
+      throw new BadRequestException("Owner is required");
+    }
+
+    let plan = await this.planRepo.findOne({
+      where: userId ? { userId } : { guestId },
+    });
+
+    if (!plan) {
+      plan = this.planRepo.create({
+        userId: userId ?? null,
+        guestId: userId ? null : guestId,
+      });
+
+      plan = await this.planRepo.save(plan);
+    }
+
+    return plan;
+  }
+
+  async addItemToPlan(
+    dto: CreatePlanItemDto,
+    userId?: string,
+    guestId?: string,
+  ) {
+    const plan = await this.getOrCreatePlan(userId, guestId);
+
+    const product = await this.productService.getSingleProduct(dto.productId);
+
+    const planItem = this.planItemRepo.create({
+      productId: product.id,
+      currentPrice: product.price,
+      notes: dto.notes ?? null,
+      mainPhoto: product.mainImageUrl,
+      plan,
+    });
+   
+
+    return this.planItemRepo.save(planItem);
+  }
+
+  async removeItemFromPlan(itemId: string, userId?: string, guestId?: string) {
+    if (!userId && !guestId) {
+      throw new BadRequestException("Owner is required");
+    }
+
+    const planItem = await this.planItemRepo.findOne({
+      where: {
+        id: itemId,
+        plan: userId ? { userId } : { guestId },
+      },
+    });
+
+    if (!planItem) {
+      throw new NotFoundException("Plan item not found");
+    }
+
+    await this.planItemRepo.remove(planItem);
+
+    return {
+      message: "Item removed from plan successfully",
+    };
+  }
+
+  async deletePlan(userId?: string, guestId?: string) {
+    if (!userId && !guestId) {
+      throw new BadRequestException("Owner is required");
+    }
+
+    const plan = await this.planRepo.findOne({
+      where: userId ? { userId } : { guestId },
+    });
+
+    if (!plan) {
+      throw new NotFoundException("Plan not found");
+    }
+
+    await this.planRepo.remove(plan);
+
+    return {
+      message: "Plan deleted successfully",
+    };
+  }
+}
