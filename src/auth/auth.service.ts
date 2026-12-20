@@ -22,7 +22,7 @@ import { ForgetPasswordDto } from "./dtos/forget-password.dto";
 import { VerifyEmailDto } from "./dtos/verify-email.dto";
 import { ResetPasswordDto } from "./dtos/reset-password.dto";
 import { RefreshTokenDto } from "./dtos/refresh-token.dto";
-import { isMACAddress } from "class-validator";
+import { isUUID } from "class-validator";
 
 @Injectable()
 export class AuthService {
@@ -160,13 +160,17 @@ export class AuthService {
   async createNewTokens(dto: RefreshTokenDto) {
     const [userId, token] = dto.refreshToken.split(".");
 
-    if (!userId || !token) {
+    if (!userId || !token || !isUUID(userId)) {
       throw new UnauthorizedException("Invalid refresh token");
     }
 
     const user = await this.users.findById(userId);
 
     if (!user || !user.refreshTokenHash || !user.refreshTokenExpire) {
+      throw new UnauthorizedException("Invalid refresh token");
+    }
+
+    if (user.status === UserStatus.Suspended || !user.isVerified) {
       throw new UnauthorizedException("Invalid refresh token");
     }
 

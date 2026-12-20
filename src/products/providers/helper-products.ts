@@ -40,6 +40,7 @@ export class HelperProducts {
       name: product.name,
       description: product.description,
       price: product.price,
+      available: product.available,
       mainImageUrl: product.mainImageUrl,
       governorate: product.governorate,
       specs: product.specs,

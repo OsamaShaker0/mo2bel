@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
@@ -55,7 +56,14 @@ export class PlanService {
         guestId: userId ? null : guestId,
       });
 
-      plan = await this.planRepo.save(plan);
+      try {
+        plan = await this.planRepo.save(plan);
+      } catch (e) {
+        if ((e as { code?: string }).code !== "23505") throw e;
+        plan = await this.planRepo.findOneOrFail({
+          where: userId ? { userId } : { guestId },
+        });
+      }
     }
 
     return plan;
@@ -70,6 +78,17 @@ export class PlanService {
 
     const product = await this.productService.getSingleProduct(dto.productId);
 
+    if (!product.available) {
+      throw new BadRequestException("Product is not available");
+    }
+
+    const exists = await this.planItemRepo.exists({
+      where: { plan: { id: plan.id }, productId: product.id },
+    });
+    if (exists) {
+      throw new ConflictException("Product is already in your plan");
+    }
+
     const planItem = this.planItemRepo.create({
       productId: product.id,
       currentPrice: product.price,
@@ -79,7 +98,14 @@ export class PlanService {
     });
    
 
-    return this.planItemRepo.save(planItem);
+    try {
+      return await this.planItemRepo.save(planItem);
+    } catch (e) {
+      if ((e as { code?: string }).code === "23505") {
+        throw new ConflictException("Product is already in your plan");
+      }
+      throw e;
+    }
   }
 
   async removeItemFromPlan(itemId: string, userId?: string, guestId?: string) {

@@ -4,10 +4,12 @@ import {
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
+  Unique,
 } from "typeorm";
 import { Plan } from "./plan.entity";
 
 @Entity()
+@Unique(["plan", "productId"])
 export class PlanItem {
   @PrimaryGeneratedColumn("uuid")
   id: string;
