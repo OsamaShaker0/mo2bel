@@ -1,7 +1,10 @@
 import { ConfigService } from "@nestjs/config";
 import * as nodemailer from "nodemailer";
 import { EmailContent } from "../common/interfaces/email.interface";
-import { Injectable } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
+import { Plan } from "../plan/entities/plan.entity";
+import { In, Repository } from "typeorm";
+import { Product } from "../products/entities/product.entity";
 @Injectable()
 export class mailService {
   private readonly transporter: nodemailer.Transporter;
@@ -24,5 +27,52 @@ export class mailService {
       html: content.html,
     });
   }
-  
+  async sendPlanEmail(planRepo:Repository<Plan> , productRepo:Repository<Product>, content:EmailContent ,userId?: string , guestId?: string,  guestEamil?:string ) {
+
+    const plan = await planRepo.findOne({
+      where: userId ? { userId } : { guestId },
+      relations: {
+        planItems: true,
+      },
+    });
+
+    if (!plan) {
+      throw new NotFoundException("Plan not found");
+    }
+
+    const products = await productRepo.find({
+      where: {
+        id: In(plan.planItems.map((item) => item.productId)),
+      },
+    });
+
+    const productsHtml = plan.planItems.map((item) => {
+      const product = products.find(
+        (p) => p.id === item.productId,
+      );
+
+      return `
+        <p>
+          ${product?.name ?? "Unavailable product"}
+          - ${item.currentPrice} EGP
+        </p>
+      `;
+    }).join("");
+
+    const total = plan.planItems.reduce(
+      (sum, item) => sum + Number(item.currentPrice),
+      0,
+    );
+
+    await this.sendEmail({
+      from: `${this.configService.getOrThrow('app.name')} <${content.from}>`,
+      to: content.to  ,
+      subject: "Your Plans",
+      html: `
+        <h2>Your  Plan</h2>
+        ${productsHtml}
+        <h3>Total: ${total} EGP</h3>
+      `,
+    });
+  }
 }

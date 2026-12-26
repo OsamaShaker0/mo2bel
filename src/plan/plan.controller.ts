@@ -60,4 +60,8 @@ export class PlansController {
   deletePlan(@CurrentUser() user: Payload | null, @GuestId() guestId?: string) {
     return this.planService.deletePlan(user?.id, guestId);
   }
+@Post('send-plans')
+sendPlan(@CurrentUser() user: Payload | null, @GuestId() guestId?: string , @Body() guestEmail?: string) {
+  return this.planService.sendPlan(user?.id , guestId , guestEmail)
+  }
 }

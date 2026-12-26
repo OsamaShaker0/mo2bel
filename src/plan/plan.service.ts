@@ -5,13 +5,18 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { Repository  ,In} from "typeorm";
 
 import { Plan } from "./entities/plan.entity";
 import { PlanItem } from "./entities/plan-item.enitity";
 import { CreatePlanItemDto } from "./dtos/create-plan-item.dto";
 import { ProductsService } from "../products/products.service";
 import { CreateBudgetsDto } from "./dtos/create-budgets.dto";
+import { EmailContent } from "../common/interfaces/email.interface";
+import { mailService } from "../mail/mail.service";
+import { ConfigService } from "@nestjs/config";
+import { Product } from "../products/entities/product.entity";
+import { UsersService } from "../users/users.service";
 
 @Injectable()
 export class PlanService {
@@ -22,7 +27,17 @@ export class PlanService {
     @InjectRepository(PlanItem)
     private readonly planItemRepo: Repository<PlanItem>,
 
+    @InjectRepository(Product)
+    private readonly product: Repository<Product>,
+
     private readonly productService: ProductsService,
+
+    private readonly mailService: mailService,
+
+    private readonly userService: UsersService,
+
+    private readonly configService:ConfigService
+
   ) {}
 
   async getMyPlan(userId?: string, guestId?: string) {
@@ -182,5 +197,23 @@ export class PlanService {
         .filter((r) => !r.economy)
         .map((r) => r.categoryId),
     };
+  }
+  public async sendPlan(userId?: string, guestId?: string,guestEmail?: string) {
+    if (!userId && !guestId) {
+    throw new BadRequestException('User Email Or Guest Email Is Required')
+    }
+    let userEmail
+    if (userId) {
+      const user = await this.userService.findById(userId)
+      if (!user) {
+        throw new BadRequestException('Wrong Credential')
+      }
+       userEmail = user.email
+}
+    let content: EmailContent = {
+     from: this.configService.getOrThrow("mail.user"),
+        to: userEmail ?? guestEmail!,
+    }
+    await this.mailService.sendPlanEmail(this.planRepo, this.product, content)
   }
 }

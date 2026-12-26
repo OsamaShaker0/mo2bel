@@ -5,9 +5,10 @@ import { Plan } from './entities/plan.entity';
 import { PlanItem } from './entities/plan-item.enitity';
 import { ProductsModule } from '../products/products.module';
 import { PlansController } from './plan.controller';
+import { Product } from '../products/entities/product.entity';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([Plan , PlanItem]) , ProductsModule],
+  imports:[TypeOrmModule.forFeature([Plan , PlanItem , Product]) , ProductsModule],
   providers: [PlanService],
   controllers: [PlansController]
 })
