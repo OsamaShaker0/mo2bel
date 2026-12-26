@@ -131,9 +131,6 @@ export class AdminProductsProvider {
       await this.cloudinaryService.uploadFile(mainImage);
 
     const uploadedPhotos = await this.cloudinaryService.uploadMany(extraPhotos);
-    if (!dto.productUrL) {
-      throw new BadRequestException("Scraped product must have product url ");
-    }
     const product = this.products.create({
       ...dto,
       category,
@@ -142,7 +139,7 @@ export class AdminProductsProvider {
       source: ProductSource.Scraped,
       status: ProductStatus.Approved,
       mainImageUrl: uploadedMainImage.secure_url,
-      productUrl: dto.productUrL,
+      sourceUrl: dto.productUrL,
       approvedBy: admin.id,
       approvedAt: new Date(),
 

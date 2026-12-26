@@ -33,10 +33,11 @@ export class Product {
 
   @Column("uuid", { nullable: true })
   vendorId: string | null;
-  @Column({ type: "text", nullable: true })
-  productUrl: string | null;
   @Column()
   name: string;
+
+  @Column({ type: "text", nullable: true })
+  productUrl: string | null;
 
   @Column({ type: "text", nullable: true })
   description: string | null;

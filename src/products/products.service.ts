@@ -45,6 +45,17 @@ export class ProductsService {
     return this.adminProductsProvider.adminCreate(admin, dto, files);
   }
 
+  public async createScrapedForAdmin(
+    admin: User,
+    dto: CreateProductDto,
+    files: {
+      mainImage?: Express.Multer.File[];
+      photos?: Express.Multer.File[];
+    },
+  ) {
+    return this.adminProductsProvider.adminCreateScraping(admin, dto, files);
+  }
+
   public async updateForAdmin(id: string, dto: UpdateProductDto) {
     return this.adminProductsProvider.adminUpdate(id, dto);
   }

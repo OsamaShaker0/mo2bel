@@ -57,7 +57,7 @@ export class AdminProductsController {
       photos?: Express.Multer.File[];
     },
   ) {
-    return this.products.createForAdmin(admin, dto, files);
+    return this.products.createScrapedForAdmin(admin, dto, files);
   }
 
   @Patch(":id")

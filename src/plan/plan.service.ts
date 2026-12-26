@@ -12,7 +12,6 @@ import { PlanItem } from "./entities/plan-item.enitity";
 import { CreatePlanItemDto } from "./dtos/create-plan-item.dto";
 import { ProductsService } from "../products/products.service";
 import { CreateBudgetsDto } from "./dtos/create-budgets.dto";
-import { Product } from "../products/entities/product.entity";
 
 @Injectable()
 export class PlanService {
@@ -152,27 +151,36 @@ export class PlanService {
     };
   }
 
-  async getTheBudgest(
-    dto: CreateBudgetsDto,
-    userId?: string,
-    guestId?: string,
-  ) {
-    const results = await Promise.all(
-      dto.categories.map(async (id) => {
-        const [low, middle, high] = await Promise.all([
-          this.productService.getLowProductPrice(id),
-          this.productService.getMiddleProductPrice(id),
-          this.productService.getHighProductPrice(id),
+  async getPackages(dto: CreateBudgetsDto) {
+    const rows = await Promise.all(
+      dto.categoryIds.map(async (categoryId) => {
+        const [economy, median, high] = await Promise.all([
+          this.productService.getLowProductPrice(categoryId),
+          this.productService.getMiddleProductPrice(categoryId),
+          this.productService.getHighProductPrice(categoryId),
         ]);
-
-        return { low, middle, high };
+        return { categoryId, economy, median, high };
       }),
     );
 
+    const covered = rows.filter((r) => r.economy && r.median && r.high);
+    const tiers = ["economy", "median", "high"] as const;
+
     return {
-      low: results.map((item) => item.low).filter(Boolean),
-      middle: results.map((item) => item.middle).filter(Boolean),
-      high: results.map((item) => item.high).filter(Boolean),
+      packages: tiers.map((tier) => {
+        const items = covered.map((r) => ({
+          categoryId: r.categoryId,
+          product: r[tier]!,
+        }));
+        return {
+          tier,
+          total: items.reduce((sum, i) => sum + i.product.price, 0),
+          items,
+        };
+      }),
+      missingCategoryIds: rows
+        .filter((r) => !r.economy)
+        .map((r) => r.categoryId),
     };
   }
 }

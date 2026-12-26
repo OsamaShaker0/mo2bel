@@ -1,8 +1,16 @@
-import { IsArray, IsNotEmpty, IsUUID } from "class-validator";
+import {
+  ArrayMaxSize,
+  ArrayNotEmpty,
+  ArrayUnique,
+  IsArray,
+  IsUUID,
+} from "class-validator";
 
 export class CreateBudgetsDto {
   @IsArray()
-  @IsNotEmpty()
+  @ArrayNotEmpty()
+  @ArrayMaxSize(20)
+  @ArrayUnique()
   @IsUUID("4", { each: true })
-  categories: string[];
+  categoryIds: string[];
 }
