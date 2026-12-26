@@ -48,9 +48,13 @@ export class CreateProductDto {
     try {
       return JSON.parse(value);
     } catch {
-      return value; 
+      return value;
     }
   })
   @IsObject()
   specs?: Record<string, unknown>;
+
+  @IsOptional()
+  @IsString()
+  productUrL: string | null;
 }

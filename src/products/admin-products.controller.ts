@@ -46,6 +46,20 @@ export class AdminProductsController {
     return this.products.createForAdmin(admin, dto, files);
   }
 
+  @Post("scraped")
+  @UseInterceptors(ProductFilesInterceptor)
+  createScraped(
+    @CurrentUser() admin: User,
+    @Body() dto: CreateProductDto,
+    @UploadedFiles()
+    files: {
+      mainImage?: Express.Multer.File[];
+      photos?: Express.Multer.File[];
+    },
+  ) {
+    return this.products.createForAdmin(admin, dto, files);
+  }
+
   @Patch(":id")
   update(
     @Param("id", ParseUUIDPipe) id: string,

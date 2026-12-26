@@ -19,7 +19,7 @@ import { CloudinaryService } from "../../common/cloudinary/cloudinary.service";
 export class AdminProductsProvider {
   constructor(
     @InjectRepository(Product) private readonly products: Repository<Product>,
-    
+
     private readonly helperProvider: HelperProducts,
 
     private readonly categories: CategoriesService,
@@ -99,6 +99,50 @@ export class AdminProductsProvider {
       source: ProductSource.Admin,
       status: ProductStatus.Approved,
       mainImageUrl: uploadedMainImage.secure_url,
+      approvedBy: admin.id,
+      approvedAt: new Date(),
+
+      photos: {
+        mainPhoto: uploadedMainImage.secure_url,
+        images: uploadedPhotos.map((img) => img.secure_url),
+      },
+    });
+
+    return this.products.save(product);
+  }
+  async adminCreateScraping(
+    admin: User,
+    dto: CreateProductDto,
+    files: {
+      mainImage?: Express.Multer.File[];
+      photos?: Express.Multer.File[];
+    },
+  ) {
+    const category = await this.categories.getOrFailForAdmin(dto.categoryId);
+
+    const mainImage = files?.mainImage?.[0];
+
+    if (!mainImage) {
+      throw new BadRequestException("Main image is required");
+    }
+    const extraPhotos = files?.photos ?? [];
+
+    const uploadedMainImage =
+      await this.cloudinaryService.uploadFile(mainImage);
+
+    const uploadedPhotos = await this.cloudinaryService.uploadMany(extraPhotos);
+    if (!dto.productUrL) {
+      throw new BadRequestException("Scraped product must have product url ");
+    }
+    const product = this.products.create({
+      ...dto,
+      category,
+      categoryId: category.id,
+      vendorId: null,
+      source: ProductSource.Scraped,
+      status: ProductStatus.Approved,
+      mainImageUrl: uploadedMainImage.secure_url,
+      productUrl: dto.productUrL,
       approvedBy: admin.id,
       approvedAt: new Date(),
 

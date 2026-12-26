@@ -14,6 +14,7 @@ import { OptionalAuth } from "../common/decorators/optional-auth.decorator";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
 import { Payload } from "../auth/providers/tokens.provider";
 import { GuestId } from "../common/decorators/guest-id.decorator";
+import { CreateBudgetsDto } from "./dtos/create-budgets.dto";
 
 @Controller("plans")
 export class PlansController {
@@ -25,6 +26,15 @@ export class PlansController {
     @GuestId() guestId?: string,
   ) {
     return this.planService.getMyPlan(user?.id, guestId);
+  }
+  @Get("optional-plans")
+  @OptionalAuth()
+  getTheBudgets(
+    @Body() dto: CreateBudgetsDto,
+    @CurrentUser() user: Payload | null,
+    @GuestId() guestId?: string,
+  ) {
+    return this.planService.getTheBudgest(dto, user?.id, guestId);
   }
 
   @Post("items")
@@ -49,10 +59,7 @@ export class PlansController {
 
   @Delete()
   @OptionalAuth()
-  deletePlan(
-    @CurrentUser() user: Payload | null,
-    @GuestId() guestId?: string,
-  ) {
+  deletePlan(@CurrentUser() user: Payload | null, @GuestId() guestId?: string) {
     return this.planService.deletePlan(user?.id, guestId);
   }
 }

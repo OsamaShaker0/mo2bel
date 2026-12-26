@@ -11,6 +11,8 @@ import { Plan } from "./entities/plan.entity";
 import { PlanItem } from "./entities/plan-item.enitity";
 import { CreatePlanItemDto } from "./dtos/create-plan-item.dto";
 import { ProductsService } from "../products/products.service";
+import { CreateBudgetsDto } from "./dtos/create-budgets.dto";
+import { Product } from "../products/entities/product.entity";
 
 @Injectable()
 export class PlanService {
@@ -30,7 +32,7 @@ export class PlanService {
     }
     let plan = await this.planRepo.findOne({
       where: userId ? { userId } : { guestId },
-      relations:{planItems:true}
+      relations: { planItems: true },
     });
     if (!plan) {
       throw new NotFoundException("You Do not have plan yet");
@@ -96,7 +98,6 @@ export class PlanService {
       mainPhoto: product.mainImageUrl,
       plan,
     });
-   
 
     try {
       return await this.planItemRepo.save(planItem);
@@ -148,6 +149,30 @@ export class PlanService {
 
     return {
       message: "Plan deleted successfully",
+    };
+  }
+
+  async getTheBudgest(
+    dto: CreateBudgetsDto,
+    userId?: string,
+    guestId?: string,
+  ) {
+    const results = await Promise.all(
+      dto.categories.map(async (id) => {
+        const [low, middle, high] = await Promise.all([
+          this.productService.getLowProductPrice(id),
+          this.productService.getMiddleProductPrice(id),
+          this.productService.getHighProductPrice(id),
+        ]);
+
+        return { low, middle, high };
+      }),
+    );
+
+    return {
+      low: results.map((item) => item.low).filter(Boolean),
+      middle: results.map((item) => item.middle).filter(Boolean),
+      high: results.map((item) => item.high).filter(Boolean),
     };
   }
 }

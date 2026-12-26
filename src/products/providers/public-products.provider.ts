@@ -11,7 +11,6 @@ export class PublicProductsProvider {
     @InjectRepository(Product)
     private readonly products: Repository<Product>,
 
- 
     private readonly helperProvider: HelperProducts,
   ) {}
 
@@ -46,5 +45,70 @@ export class PublicProductsProvider {
       ...this.helperProvider.toPublic(product),
       photos: product.photos?.images ?? [],
     };
+  }
+
+  async getLowProductInCategory(categoryId: string) {
+    const product = await this.products.findOne({
+      where: {
+        categoryId,
+        status: ProductStatus.Approved,
+        available: true,
+      },
+      order: {
+        price: "ASC",
+      },
+    });
+
+    if (!product) {
+      return null;
+    }
+
+    return this.helperProvider.toPublic(product);
+  }
+
+  async getMiddleProductInCategory(categoryId: string) {
+    const where = {
+      categoryId,
+      status: ProductStatus.Approved,
+      available: true,
+    };
+
+    const total = await this.products.count({ where });
+
+    if (total === 0) return null;
+
+    const middleIndex = Math.floor(total / 2);
+
+    const [product] = await this.products.find({
+      where,
+      order: {
+        price: "ASC",
+        id: "ASC",
+      },
+      skip: middleIndex,
+      take: 1,
+    });
+
+    return product ? this.helperProvider.toPublic(product) : null;
+  }
+
+  
+  async getHighProductInCategory(categoryId: string) {
+    const product = await this.products.findOne({
+      where: {
+        categoryId,
+        status: ProductStatus.Approved,
+        available: true,
+      },
+      order: {
+        price: "DESC",
+      },
+    });
+
+    if (!product) {
+      return null;
+    }
+
+    return this.helperProvider.toPublic(product);
   }
 }

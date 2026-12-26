@@ -89,7 +89,10 @@ export class ProductsService {
   }
 
   public async getProductsForPublic(categoryId: string, maxPrice?: number) {
-    return this.publicProductsProvider.getProductsByCategory(categoryId, maxPrice);
+    return this.publicProductsProvider.getProductsByCategory(
+      categoryId,
+      maxPrice,
+    );
   }
 
   public async getSingleProduct(productId: string) {
@@ -98,5 +101,21 @@ export class ProductsService {
 
   public async getProducts() {
     return this.publicProductsProvider.getProducts();
+  }
+
+  public async getLowProductPrice(categoryId: string) {
+    return await this.publicProductsProvider.getLowProductInCategory(
+      categoryId,
+    );
+  }
+  public async getMiddleProductPrice(categoryId: string) {
+    return await this.publicProductsProvider.getMiddleProductInCategory(
+      categoryId,
+    );
+  }
+  public async getHighProductPrice(categoryId: string) {
+    return await this.publicProductsProvider.getHighProductInCategory(
+      categoryId,
+    );
   }
 }
