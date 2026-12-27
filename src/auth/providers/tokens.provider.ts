@@ -31,12 +31,12 @@ export class TokensProvider {
     };
   }
   public async createHashToken() {
-    const token = randomBytes(5).toString("hex");
+    const token = randomBytes(32).toString("hex");
     return token;
   }
 
   public async forgetPasswordToken() {
-    const token = randomBytes(5).toString("hex");
+    const token = randomBytes(32).toString("hex");
     return token;
   }
 

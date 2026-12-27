@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Product } from "../entities/product.entity";
 import { Repository } from "typeorm";
@@ -28,6 +32,23 @@ export class VendorProductsProvider {
     return this.products.find({
       where: { vendorId },
       order: { createdAt: "DESC" },
+      select: [
+        "id",
+        "categoryId",
+        "name",
+        "description",
+        "price",
+        "available",
+        "mainImageUrl",
+        "governorate",
+        "specs",
+        "sourceUrl",
+        "status",
+        "rejectionReason",
+        "vendorContactedAt",
+        "priceUpdatedAt",
+        "createdAt",
+      ],
     });
   }
 
@@ -51,7 +72,7 @@ export class VendorProductsProvider {
     const uploadedMainImage =
       await this.cloudinaryService.uploadFile(mainImage);
 
-    const uploadedPhotos = await this.cloudinaryService.uploadMany(extraPhotos)
+    const uploadedPhotos = await this.cloudinaryService.uploadMany(extraPhotos);
 
     const product = this.products.create({
       ...dto,
@@ -74,11 +95,25 @@ export class VendorProductsProvider {
   async vendorUpdateProduct(vendor: User, id: string, dto: UpdateProductDto) {
     const product = await this.helperProvider.ownedBy(vendor, id);
     if (dto.categoryId !== undefined) {
-      await this.helperProvider.getOrFail(dto.categoryId);
+      await this.categories.getOrFail(dto.categoryId);
     }
+
     Object.assign(product, dto);
     this.helperProvider.sendBackToReview(product);
     await this.products.save(product);
+  }
+
+  async deleteProduct(vendor: User, id: string) {
+    const product = await this.products.findOne({
+      where: {
+        id: id,
+        vendorId: vendor.id,
+      },
+    });
+    if (!product) {
+      throw new NotFoundException("Can not find the product ");
+    }
+    await this.products.delete(id);
   }
 
   async vendorSetAvailability(vendor: User, id: string, available: boolean) {

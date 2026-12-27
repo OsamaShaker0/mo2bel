@@ -5,6 +5,17 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import { Plan } from "../plan/entities/plan.entity";
 import { In, Repository } from "typeorm";
 import { Product } from "../products/entities/product.entity";
+
+const HTML_ESCAPES: Record<string, string> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+};
+
+const escapeHtml = (value: unknown): string =>
+  String(value ?? "").replace(/[&<>"']/g, (char) => HTML_ESCAPES[char] ?? char);
 @Injectable()
 export class mailService {
   private readonly transporter: nodemailer.Transporter;
@@ -53,8 +64,8 @@ export class mailService {
 
       return `
         <p>
-          ${product?.name ?? "Unavailable product"}
-          - ${item.currentPrice} EGP
+          ${escapeHtml(product?.name ?? "Unavailable product")}
+          - ${Number(item.currentPrice)} EGP
         </p>
       `;
     }).join("");

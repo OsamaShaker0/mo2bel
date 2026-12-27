@@ -5,7 +5,7 @@ import {
   OneToMany,
   PrimaryGeneratedColumn,
 } from "typeorm";
-import { PlanItem } from "./plan-item.enitity";
+import { PlanItem } from "./plan-item.entity";
 
 @Entity()
 export class Plan {

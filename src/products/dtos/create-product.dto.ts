@@ -56,5 +56,5 @@ export class CreateProductDto {
 
   @IsOptional()
   @IsString()
-  productUrL: string | null;
+  productUrl: string | null;
 }

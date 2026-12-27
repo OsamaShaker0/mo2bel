@@ -26,12 +26,15 @@ export class User {
   @Exclude()
   @Column({ type: "text" })
   passwordHash: string;
+  @Exclude()
   @Column({ type: "text", nullable: true })
   VerifyEmailTokenHash: string | null;
   @Column({ type: "boolean", default: false })
   isVerified: boolean;
+  @Exclude()
   @Column({ type: "text", nullable: true, default: null })
   resetPasswordTokenHash: string | null;
+  @Exclude()
   @Column({ type: "text", nullable: true, default: null })
   refreshTokenHash: string | null;
   @Column({ type: "timestamptz", nullable: true })
@@ -44,8 +47,8 @@ export class User {
     default: UserStatus.Pending,
   })
   status: UserStatus;
-  @Column({type:'enum'  , enum :Gender })
-  gender:Gender
+  @Column({ type: "enum", enum: Gender })
+  gender: Gender;
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;
   @UpdateDateColumn({ name: "updated_at", type: "timestamptz" })

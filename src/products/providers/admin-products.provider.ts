@@ -131,15 +131,20 @@ export class AdminProductsProvider {
       await this.cloudinaryService.uploadFile(mainImage);
 
     const uploadedPhotos = await this.cloudinaryService.uploadMany(extraPhotos);
+    const { productUrl, ...rest } = dto;
+    if (!productUrl) {
+      throw new BadRequestException("Scraped product must have url");
+    }
+
     const product = this.products.create({
-      ...dto,
+      ...rest,
       category,
       categoryId: category.id,
       vendorId: null,
       source: ProductSource.Scraped,
       status: ProductStatus.Approved,
       mainImageUrl: uploadedMainImage.secure_url,
-      sourceUrl: dto.productUrL,
+      sourceUrl: productUrl,
       approvedBy: admin.id,
       approvedAt: new Date(),
 
@@ -155,10 +160,19 @@ export class AdminProductsProvider {
   async adminUpdate(id: string, dto: UpdateProductDto) {
     const product = await this.helperProvider.getOrFail(id);
     if (dto.categoryId !== undefined)
-      await this.helperProvider.getOrFail(dto.categoryId);
+      await this.categories.getOrFail(dto.categoryId);
+
+    const rest: UpdateProductDto = { ...dto };
+    delete rest.productUrl;
+
     if (dto.price !== undefined && dto.price !== product.price)
       product.priceUpdatedAt = new Date();
-    Object.assign(product, dto);
+
+    Object.assign(product, rest);
+
+    const productUrl = dto.productUrl;
+    if (productUrl !== undefined) product.sourceUrl = productUrl;
+
     return await this.products.save(product);
   }
 

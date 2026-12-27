@@ -1,6 +1,7 @@
 import {
   IsEmail,
   IsEnum,
+  IsIn,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -9,6 +10,7 @@ import {
   MaxLength,
 } from "class-validator";
 import { Gender } from "../../common/enums/gender.enum";
+import { UserRole } from "../../common/enums/user-role.enum";
 
 export class CreateUserDto {
   @IsString()
@@ -39,4 +41,9 @@ export class CreateUserDto {
     message: "Phone number must be a valid Egyptian mobile number",
   })
   phone?: string | null;
+  @IsString()
+  
+  @IsIn([UserRole.Customer , UserRole.Vendor] , {message: "role must be customer or vendor "})
+  @IsOptional()
+  role: UserRole.Customer | UserRole.Vendor;
 }

@@ -1,7 +1,10 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -22,7 +25,7 @@ import type {} from "multer";
 @Controller("vendor/products")
 export class VendorProductsController {
   constructor(private readonly products: ProductsService) {}
-  @Roles( UserRole.Vendor)
+  @Roles(UserRole.Vendor)
   @Get()
   getAllProducts(@CurrentUser() vendor: User) {
     return this.products.getAllProductsByVendor(vendor.id);
@@ -31,7 +34,7 @@ export class VendorProductsController {
   @Post()
   @UseInterceptors(ProductFilesInterceptor)
   create(
-    @CurrentUser() user : User,
+    @CurrentUser() user: User,
     @Body() dto: CreateProductDto,
     @UploadedFiles()
     files: {
@@ -39,7 +42,7 @@ export class VendorProductsController {
       photos?: Express.Multer.File[];
     },
   ) {
-    return this.products.createProductByVendor(user,dto, files);
+    return this.products.createProductByVendor(user, dto, files);
   }
 
   @Roles(UserRole.Vendor)
@@ -61,4 +64,13 @@ export class VendorProductsController {
     return this.products.setAvailabilityByVendor(vendor, id, dto.available);
   }
 
+  @Roles(UserRole.Vendor)
+  @Delete(":id")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  deleteProduct(
+    @CurrentUser() vendor: User,
+    @Param("id", ParseUUIDPipe) id: string,
+  ) {
+    return this.products.deleteProductByVendor(vendor, id);
+  }
 }

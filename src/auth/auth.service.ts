@@ -23,6 +23,7 @@ import { VerifyEmailDto } from "./dtos/verify-email.dto";
 import { ResetPasswordDto } from "./dtos/reset-password.dto";
 import { RefreshTokenDto } from "./dtos/refresh-token.dto";
 import { isUUID } from "class-validator";
+import { timeStamp } from "console";
 
 @Injectable()
 export class AuthService {
@@ -35,22 +36,31 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto) {
-    if (await this.users.findByEmail(dto.email)) {
+    if (await this.users.findByEmail(dto.email.toLowerCase())) {
       throw new ConflictException("Invalid data");
     }
     const hashedPassword = await this.hashing.hash(dto.password);
     let verifyToken = await this.tokens.createHashToken();
     let hashedVerifyToken = await this.hashing.hash(verifyToken);
-    const user = await this.users.create(
-      {
-        name: dto.name,
-        email: dto.email.toLowerCase(),
-        phone: dto.phone ? dto.phone : null,
-        gender: dto.gender,
-        password: hashedPassword,
-      },
-      hashedPassword,
-    );
+    let user: User;
+    try {
+      user = await this.users.create(
+        {
+          name: dto.name,
+          email: dto.email.toLowerCase(),
+          phone: dto.phone ? dto.phone : null,
+          role: dto.role,
+          gender: dto.gender,
+          password: hashedPassword,
+        },
+        hashedPassword,
+      );
+    } catch (error) {
+      if ((error as { code?: string }).code === "23505") {
+        throw new ConflictException("Invalid data");
+      }
+      throw error;
+    }
     user.VerifyEmailTokenHash = hashedVerifyToken;
     await this.users.saveUser(user);
     const html = verifyEmailTemplate.replace("{{TOKEN}}", verifyToken);
@@ -65,7 +75,7 @@ export class AuthService {
   }
 
   async login(dto: LoginDto) {
-    const user = await this.users.findByEmail(dto.email);
+    const user = await this.users.findByEmail(dto.email.toLowerCase());
     if (!user) {
       throw new UnauthorizedException("Wrong email or password");
     }
@@ -100,7 +110,7 @@ export class AuthService {
     return { msg: "user logout" };
   }
   async forgetPassword(dto: ForgetPasswordDto) {
-    const user = await this.users.findByEmail(dto.email);
+    const user = await this.users.findByEmail(dto.email.toLowerCase());
     if (!user) {
       return { msg: "check your email to reset Password" };
     }
@@ -120,7 +130,7 @@ export class AuthService {
   }
 
   public async verifyEmail(dto: VerifyEmailDto) {
-    let user = await this.users.findByEmail(dto.email);
+    let user = await this.users.findByEmail(dto.email.toLowerCase());
     if (!user || user.VerifyEmailTokenHash == null) {
       throw new BadRequestException("Invalid data");
     }
@@ -138,7 +148,7 @@ export class AuthService {
     return { msg: "email is Verified" };
   }
   async resetPassword(dto: ResetPasswordDto) {
-    let user = await this.users.findByEmail(dto.email);
+    let user = await this.users.findByEmail(dto.email.toLowerCase());
     if (!user || user.resetPasswordTokenHash == null) {
       throw new BadRequestException("Invalid data");
     }
@@ -203,5 +213,8 @@ export class AuthService {
       accessToken: newTokens.accessToken,
       refreshToken: newTokens.refreshToken,
     };
+  }
+  public async getLoginUser(user: User) {
+    return await this.users.getMe(user);
   }
 }

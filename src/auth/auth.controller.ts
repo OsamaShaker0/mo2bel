@@ -21,7 +21,7 @@ export class AuthController {
   register(@Body() dto: RegisterDto) {
     return this.auth.register(dto);
   }
-@isPublic()
+  @isPublic()
   @Post("login")
   login(@Body() dto: LoginDto) {
     return this.auth.login(dto);
@@ -47,7 +47,13 @@ export class AuthController {
   }
   @isPublic()
   @Post("generate-tokens")
-  async generateTokens(@Body()dto:RefreshTokenDto){
-    return this.auth.createNewTokens(dto)
+  async generateTokens(@Body() dto: RefreshTokenDto) {
+    return this.auth.createNewTokens(dto);
+  }
+
+  @isPublic()
+  @Post("me")
+  async getMe(@CurrentUser() user: User) {
+    return this.auth.getLoginUser(user);
   }
 }

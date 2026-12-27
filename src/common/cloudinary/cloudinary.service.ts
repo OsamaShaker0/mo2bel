@@ -36,8 +36,12 @@ export class CloudinaryService {
     });
   }
 
-  uploadMany(files: Express.Multer.File[], folder = "uploads") {
-    return Promise.all(files.map((file) => this.uploadFile(file, folder)));
+  async uploadMany(files: Express.Multer.File[], folder = "uploads") {
+    const uploaded: UploadApiResponse[] = [];
+    for (const file of files) {
+      uploaded.push(await this.uploadFile(file, folder));
+    }
+    return uploaded;
   }
 
   deleteFile(publicId: string) {

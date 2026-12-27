@@ -42,22 +42,24 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException();
     }
 
+    let payload: Payload;
     try {
-      const payload: Payload = await this.jwt.verifyAsync(token);
-
-      const user = await this.users.findById(payload.id);
-
-      if (!user || user.status === UserStatus.Suspended) {
-        throw new UnauthorizedException();
-      }
-
-      req.user = user;
-
-      return true;
+      payload = await this.jwt.verifyAsync(token);
     } catch {
       if (optional) return true;
       throw new UnauthorizedException();
     }
+
+    const user = await this.users.findById(payload.id);
+
+    if (!user || user.status === UserStatus.Suspended) {
+      if (optional) return true;
+      throw new UnauthorizedException();
+    }
+
+    req.user = user;
+
+    return true;
   }
   private extractToken(header?: string): string | undefined {
     const [type, token] = header?.split(" ") ?? [];

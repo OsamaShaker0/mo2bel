@@ -16,6 +16,7 @@ import { Payload } from "../auth/providers/tokens.provider";
 import { GuestId } from "../common/decorators/guest-id.decorator";
 import { isPublic } from "../common/decorators/public.decorators";
 import { CreateBudgetsDto } from "./dtos/create-budgets.dto";
+import { SendPlanDto } from "./dtos/send-plan.dto";
 
 @Controller("plans")
 export class PlansController {
@@ -60,8 +61,13 @@ export class PlansController {
   deletePlan(@CurrentUser() user: Payload | null, @GuestId() guestId?: string) {
     return this.planService.deletePlan(user?.id, guestId);
   }
-@Post('send-plans')
-sendPlan(@CurrentUser() user: Payload | null, @GuestId() guestId?: string , @Body() guestEmail?: string) {
-  return this.planService.sendPlan(user?.id , guestId , guestEmail)
+  @Post("send-plans")
+  @OptionalAuth()
+  sendPlan(
+    @CurrentUser() user: Payload | null,
+    @GuestId() guestId?: string,
+    @Body() dto?: SendPlanDto,
+  ) {
+    return this.planService.sendPlan(user?.id, guestId, dto?.guestEmail);
   }
 }

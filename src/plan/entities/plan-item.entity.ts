@@ -13,6 +13,8 @@ import { Plan } from "./plan.entity";
 export class PlanItem {
   @PrimaryGeneratedColumn("uuid")
   id: string;
+  @Column()
+  productName: string
   @Column("uuid")
   productId: string;
   @Column({ type: "int" })

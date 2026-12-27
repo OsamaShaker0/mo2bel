@@ -99,6 +99,9 @@ export class ProductsService {
     );
   }
 
+  public async deleteProductByVendor(vendor: User, id: string) {
+    return this.vendorProductsProvider.deleteProduct(vendor, id);
+  }
   public async getProductsForPublic(categoryId: string, maxPrice?: number) {
     return this.publicProductsProvider.getProductsByCategory(
       categoryId,
@@ -114,19 +117,7 @@ export class ProductsService {
     return this.publicProductsProvider.getProducts();
   }
 
-  public async getLowProductPrice(categoryId: string) {
-    return await this.publicProductsProvider.getLowProductInCategory(
-      categoryId,
-    );
-  }
-  public async getMiddleProductPrice(categoryId: string) {
-    return await this.publicProductsProvider.getMiddleProductInCategory(
-      categoryId,
-    );
-  }
-  public async getHighProductPrice(categoryId: string) {
-    return await this.publicProductsProvider.getHighProductInCategory(
-      categoryId,
-    );
+  public async getTierProducts(categoryIds: string[]) {
+    return this.publicProductsProvider.getTierProducts(categoryIds);
   }
 }

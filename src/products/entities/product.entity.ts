@@ -13,6 +13,7 @@ import { ProductSource } from "../../common/enums/product-source.enum";
 import { ProductStatus } from "../../common/enums/product-status.enum";
 import { ProductPhoto } from "./product-photo.entity";
 import { Category } from "../../categories/entities/category.entity";
+import { Exclude } from "class-transformer";
 
 @Entity("products")
 export class Product {

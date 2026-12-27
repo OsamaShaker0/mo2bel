@@ -5,10 +5,10 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository  ,In} from "typeorm";
+import { Repository, In } from "typeorm";
 
 import { Plan } from "./entities/plan.entity";
-import { PlanItem } from "./entities/plan-item.enitity";
+import { PlanItem } from "./entities/plan-item.entity";
 import { CreatePlanItemDto } from "./dtos/create-plan-item.dto";
 import { ProductsService } from "../products/products.service";
 import { CreateBudgetsDto } from "./dtos/create-budgets.dto";
@@ -17,6 +17,7 @@ import { mailService } from "../mail/mail.service";
 import { ConfigService } from "@nestjs/config";
 import { Product } from "../products/entities/product.entity";
 import { UsersService } from "../users/users.service";
+import { TierProduct } from "../common/interfaces/tier-product.interface";
 
 @Injectable()
 export class PlanService {
@@ -36,8 +37,7 @@ export class PlanService {
 
     private readonly userService: UsersService,
 
-    private readonly configService:ConfigService
-
+    private readonly configService: ConfigService,
   ) {}
 
   async getMyPlan(userId?: string, guestId?: string) {
@@ -107,6 +107,7 @@ export class PlanService {
 
     const planItem = this.planItemRepo.create({
       productId: product.id,
+      productName: product.name,
       currentPrice: product.price,
       notes: dto.notes ?? null,
       mainPhoto: product.mainImageUrl,
@@ -167,53 +168,99 @@ export class PlanService {
   }
 
   async getPackages(dto: CreateBudgetsDto) {
-    const rows = await Promise.all(
-      dto.categoryIds.map(async (categoryId) => {
-        const [economy, median, high] = await Promise.all([
-          this.productService.getLowProductPrice(categoryId),
-          this.productService.getMiddleProductPrice(categoryId),
-          this.productService.getHighProductPrice(categoryId),
-        ]);
-        return { categoryId, economy, median, high };
-      }),
+    const tierProducts = await this.productService.getTierProducts(
+      dto.categoryIds,
     );
 
-    const covered = rows.filter((r) => r.economy && r.median && r.high);
+    const slots = new Map<
+      string,
+      {
+        economy?: TierProduct["product"];
+        median?: TierProduct["product"];
+        high?: TierProduct["product"];
+      }
+    >();
+
+    dto.categoryIds.forEach((categoryId) => slots.set(categoryId, {}));
+
+    for (const entry of tierProducts) {
+      const slot = slots.get(entry.categoryId);
+
+      if (!slot) continue;
+
+      slot[entry.tier] = entry.product;
+    }
+
+    const rows = dto.categoryIds.map((categoryId) => ({
+      categoryId,
+      ...(slots.get(categoryId) ?? {}),
+    }));
+
     const tiers = ["economy", "median", "high"] as const;
 
     return {
       packages: tiers.map((tier) => {
-        const items = covered.map((r) => ({
-          categoryId: r.categoryId,
-          product: r[tier]!,
-        }));
+        const items = rows.map((r) => {
+          const product = r[tier] ?? r.economy ?? r.median ?? r.high;
+
+          if (!product) {
+            throw new NotFoundException(
+              `No products found for category ${r.categoryId}`,
+            );
+          }
+
+          return {
+            categoryId: r.categoryId,
+            product,
+          };
+        });
+
         return {
           tier,
-          total: items.reduce((sum, i) => sum + i.product.price, 0),
+          total: items.reduce((sum, item) => sum + item.product.price, 0),
           items,
         };
       }),
+
       missingCategoryIds: rows
-        .filter((r) => !r.economy)
+        .filter((r) => !r.economy || !r.median || !r.high)
         .map((r) => r.categoryId),
     };
   }
-  public async sendPlan(userId?: string, guestId?: string,guestEmail?: string) {
+
+  public async sendPlan(
+    userId?: string,
+    guestId?: string,
+    guestEmail?: string,
+  ) {
     if (!userId && !guestId) {
-    throw new BadRequestException('User Email Or Guest Email Is Required')
+      throw new BadRequestException("User Email Or Guest Email Is Required");
     }
-    let userEmail
+
+    let userEmail: string | undefined;
     if (userId) {
-      const user = await this.userService.findById(userId)
+      const user = await this.userService.findById(userId);
       if (!user) {
-        throw new BadRequestException('Wrong Credential')
+        throw new BadRequestException("Wrong Credential");
       }
-       userEmail = user.email
-}
-    let content: EmailContent = {
-     from: this.configService.getOrThrow("mail.user"),
-        to: userEmail ?? guestEmail!,
+      userEmail = user.email;
+    } else if (!guestEmail) {
+      throw new BadRequestException("Guest Email Is Required");
     }
-    await this.mailService.sendPlanEmail(this.planRepo, this.product, content)
+
+    const content: EmailContent = {
+      from: this.configService.getOrThrow("mail.user"),
+      to: (userEmail ?? guestEmail)!,
+    };
+
+    await this.mailService.sendPlanEmail(
+      this.planRepo,
+      this.product,
+      content,
+      userId,
+      guestId,
+    );
+
+    return { message: "Plan sent successfully" };
   }
 }

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
@@ -24,8 +25,10 @@ export class UsersService {
     return await this.repo.findOne({ where: { email } });
   }
   async findByRefreshToken(token: string) {
-    const user = await this.repo.findOne({where:{refreshTokenHash:token}})
-    return user
+    const user = await this.repo.findOne({
+      where: { refreshTokenHash: token },
+    });
+    return user;
   }
   async create(dto: CreateUserDto, hash: string) {
     let user = await this.findByEmail(dto.email);
@@ -34,7 +37,14 @@ export class UsersService {
     }
 
     user = this.repo.create({ ...dto, passwordHash: hash });
-    return await this.repo.save(user);
+    try {
+      return await this.repo.save(user);
+    } catch (error) {
+      if ((error as { code?: string }).code === "23505") {
+        throw new ConflictException("Invalid data");
+      }
+      throw error;
+    }
   }
 
   async list(role?: UserRole) {
@@ -61,5 +71,8 @@ export class UsersService {
   }
   async saveUser(user: User) {
     return await this.repo.save(user);
+  }
+  public async getMe(user: User) {
+    return await this.repo.findOne({ where: { id: user.id } });
   }
 }
